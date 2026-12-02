@@ -56,9 +56,11 @@ audit first, changes applied only after explicit approval.
   HTML/iframe embedding — but `personal-website`'s `/embed/widget/`
   route exists specifically to be iframe-embedded on other sites, so
   this was left for explicit confirmation rather than assumed safe.
-- **HSTS preload**: still off. Submission to browser HSTS preload
-  lists is effectively irreversible for a long time once accepted, so
-  left as an explicit opt-in rather than enabled by default.
+- **HSTS preload**: originally left off, because getting onto the
+  browser preload lists is effectively irreversible for a long time.
+  Kartik has since opted in. On 2026-12-02 hstspreload.org reported
+  `kartikpassbolt.org is currently preloaded`. Every subdomain must now
+  serve HTTPS. See the 2026-12-02 apex section below.
 
 ## DNS record note (not a "setting", but relevant)
 
@@ -212,3 +214,56 @@ showed "server IP address could not be found" for `www` — that was his
 machine's local DNS cache, not a real propagation issue (public
 resolvers Cloudflare/Google/Quad9 all resolved it correctly at the
 time); resolved by clearing the browser cache.
+
+### Apex moved onto the tunnel (2026-12-02)
+
+`loopwire.kartikpassbolt.org` and `www.kartikpassbolt.org` no longer
+resolve, so the redirect above pointed at a dead site. While checking HSTS
+preload eligibility, another session deleted the `192.0.2.1` placeholder
+for the apex and replaced it with a `Tunnel` record for `kartikpassbolt`.
+The redirect rule no longer fired (it may have been removed), so apex
+requests reached the Pi and returned `502`. Verified on 2026-12-02: plain HTTP
+still `301`ed to `https://kartikpassbolt.org/`. `cloudflared` logged `remote
+error: tls: unrecognized name` for every apex request, because NPM had
+proxy hosts only for `vault` and `trilium`. For any other SNI it refuses the
+handshake, so turning on "No TLS Verify" for the route can't fix it.
+
+Finished the same day (Kartik, NPM UI and dashboard). NPM certificate
+`kartikpassbolt.org` (Let's Encrypt, DNS-01 with the Cloudflare token,
+expires 2027-03-02) and redirection host 1: `kartikpassbolt.org` `301`s to
+`https://vault.kartikpassbolt.org` without keeping the path, with Force
+SSL, HSTS and HSTS subdomains on. The tunnel route for the apex has
+`originServerName` `kartikpassbolt.org`, and TLS verification is still on.
+**Verified** 2026-12-02: through Cloudflare, 5 of 5 requests returned `301`
+to vault with `strict-transport-security: max-age=31536000;
+includeSubDomains; preload`. Cloudflare's own zone HSTS header replaces
+NPM's 2-year one. HTTP still `301`s to HTTPS on the apex, and following the
+redirect ends on `200`. `cloudflared` has logged no `unrecognized name`
+errors since the route changed. Within minutes of the apex going live,
+scanners were already probing it for `.env` files. They now get the same
+redirect. The domain was already on Chrome's preload list. Chrome
+re-checks listed domains and can drop ones that fail, so the `502` put the
+listing at risk. After the fix, hstspreload.org showed the domain as
+eligible again and reported `kartikpassbolt.org is currently preloaded`.
+
+#### What keeps the apex compliant
+
+Two things can quietly break the apex and put the preload listing at risk:
+
+- **Certificate renewal.** `npm-22` renews by DNS-01 with the same
+  Cloudflare API token as `npm-20` (`vault`) and `npm-21` (`trilium`). This
+  was checked on 2026-12-02 by comparing token hashes in NPM's database. If
+  that token expires or loses DNS edit rights on the zone, renewal fails.
+  When the certificate lapses, `cloudflared` rejects the origin, because TLS
+  verification is on, and the apex goes from `301` to `502`. The other two
+  certificates renew first (around 2027-01-12, against around 2027-02-01
+  for `npm-22`), so their renewal is the early warning. Open item 55 in
+  `docs/handoff.md` tracks it.
+- **The zone HSTS setting.** Cloudflare's zone-level HSTS replaces whatever
+  the origin sends. Checked on 2026-12-02, origin against edge: `vault`
+  sends no HSTS header at all, `trilium` sends one without `preload`, and
+  the apex redirect sends NPM's 2-year header. Through Cloudflare, all three
+  get `max-age=31536000; includeSubDomains; preload`. The HSTS toggles in
+  NPM therefore change nothing visible, and the zone setting is what
+  matters. If it's turned off, `vault` loses HSTS entirely, and only NPM's
+  apex header keeps the preload listing compliant.
