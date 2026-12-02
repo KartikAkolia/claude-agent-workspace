@@ -1,6 +1,6 @@
 # minecraft-tui: a terminal UI for the Minecraft + Twingate stack
 
-`minecraft-tui/` is a Rust [ratatui](https://ratatui.rs) program that controls the stack `scripts/minecraft-twingate.sh` installs ([minecraft-twingate.md](minecraft-twingate.md)). It shows the server's and the Connector's state live, follows the server log, and runs actions in an embedded terminal pane, the way [linutil](https://github.com/ChrisTitusTech/linutil) runs its scripts. It is only a front end. Anything that changes configuration still goes through the script as root, so the script's validation and safety checks stay the only ones.
+`minecraft-tui/` is a Rust [ratatui](https://ratatui.rs) program that controls the stack `scripts/minecraft-twingate/minecraft-twingate.sh` installs ([minecraft-twingate.md](minecraft-twingate.md)). It shows the server's and the Connector's state live, follows the server log, and runs actions in an embedded terminal pane, the way [linutil](https://github.com/ChrisTitusTech/linutil) runs its scripts. It is only a front end. Anything that changes configuration still goes through the script as root, so the script's validation and safety checks stay the only ones.
 
 ## Build and run
 
@@ -14,7 +14,7 @@ target/release/minecraft-tui --dir /srv/mc   # another stack folder
 cargo build --profile dist                   # smallest binary, in target/dist/, for handing out
 ```
 
-`--script PATH` (or `MC_TUI_SCRIPT`) names the `minecraft-twingate.sh` to run for install and update. By default it's this repository's copy, found from the path the binary was built in, so a binary copied elsewhere, or a moved checkout, needs `--script`. The terminal has to be at least 64×18. Below that the screen says so and only `q` or Ctrl-C (quit) work, except while a command runs: it then gets the whole screen and its keys, since it may be asking for a password.
+`--script PATH` (or `MC_TUI_SCRIPT`) names the `minecraft-twingate.sh` to run for install and update. By default it's this repository's copy, found from the path the binary was built in, so a binary copied elsewhere, or a moved checkout, needs `--script`. Binaries built before the script moved to `scripts/minecraft-twingate/` (merged 2026-12-02) still point at the old `scripts/minecraft-twingate.sh`. Rebuild them or pass `--script`. The terminal has to be at least 64×18. Below that the screen says so and only `q` or Ctrl-C (quit) work, except while a command runs: it then gets the whole screen and its keys, since it may be asking for a password.
 
 ## Screen
 

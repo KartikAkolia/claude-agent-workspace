@@ -1,14 +1,14 @@
 # QEMU bridge fix: the uplink drops frames for VMs
 
-`scripts/fix-qemu-bridge.sh` restores LAN access for VMs on `br0` when the USB Ethernet dongle on the CachyOS laptop stops passing their frames. It was written on 2026-11-30 after `win11` lost its network.
+`scripts/qemu-bridge/fix-qemu-bridge.sh` restores LAN access for VMs on `br0` when the USB Ethernet dongle on the CachyOS laptop stops passing their frames. It was written on 2026-11-30 after `win11` lost its network.
 
 ## Usage
 
 Run it while the VM is running:
 
 ```bash
-pkexec /home/kartik/claude-agent-workspace/scripts/fix-qemu-bridge.sh           # check, repair if needed, check again
-pkexec /home/kartik/claude-agent-workspace/scripts/fix-qemu-bridge.sh --check   # only check
+pkexec /home/kartik/claude-agent-workspace/scripts/qemu-bridge/fix-qemu-bridge.sh           # check, repair if needed, check again
+pkexec /home/kartik/claude-agent-workspace/scripts/qemu-bridge/fix-qemu-bridge.sh --check   # only check
 ```
 
 The bridge defaults to `br0`; pass another name as the last argument. The exit code is 0 if frames reach the guest side (already, or after the repair), 1 if they don't or another problem was found, and 2 for wrong arguments.
